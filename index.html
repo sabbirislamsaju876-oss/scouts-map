@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>আমার করা স্কাউটস প্রোগ্রাম</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <style>
+    :root {
+      --bg-page: #ece9e1;
+      --bg-card: #f7f4ed;
+      --green-primary: #147a55;
+      --green-dark: #0d5c3f;
+      --green-light: #e2f1eb;
+      --item-bg: #efeade;
+      --item-hover: #dfece6;
+      --text-main: #1b2420;
+      --text-muted: #5c6660;
+      --border-soft: #dcd6c8;
+      --radius-lg: 36px;
+      --radius-md: 22px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Hind Siliguri", system-ui, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 12px 36px;
+      gap: 16px;
+    }
+
+    .preview-shell {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .canvas-scale-wrap {
+      width: 100%;
+      aspect-ratio: 1440 / 1880;
+      position: relative;
+      overflow: hidden;
+      border-radius: var(--radius-lg);
+      box-shadow: 0 22px 55px rgba(20, 35, 28, 0.12);
+    }
+
+    .scout-card {
+      width: 1440px;
+      height: 1880px;
+      background: var(--bg-card);
+      padding: 54px 52px 44px;
+      border: 2px solid rgba(20, 122, 85, 0.12);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transform-origin: top left;
+      position: relative;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding-bottom: 30px;
+      border-bottom: 3px solid var(--border-soft);
+    }
+
+    .profile-block {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .avatar-wrap {
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .avatar {
+      width: 128px;
+      height: 128px;
+      border-radius: 28px;
+      object-fit: cover;
+      border: 5px solid var(--green-primary);
+      background: var(--green-light);
+      display: block;
+    }
+
+    .avatar-hint {
+      position: absolute;
+      bottom: -6px;
+      right: -6px;
+      width: 40px;
+      height: 40px;
+      background: var(--green-primary);
+      color: #fff;
+      border-radius: 50%;
+      font-size: 24px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 4px solid var(--bg-card);
+    }
+
+    .title-group .subtitle {
+      font-size: 24px;
+      color: var(--green-primary);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .title-group .main-title {
+      font-size: 54px;
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--text-main);
+    }
+
+    .counter {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      font-weight: 700;
+      color: var(--green-primary);
+      background: var(--green-light);
+      padding: 18px 30px;
+      border-radius: 24px;
+      flex-shrink: 0;
+    }
+
+    .counter .selected-num {
+      font-size: 54px;
+      line-height: 1;
+    }
+
+    .counter .total-num {
+      font-size: 28px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .main-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-evenly;
+      padding: 18px 0;
+    }
+
+    .section-title {
+      font-size: 30px;
+      font-weight: 700;
+      color: var(--green-dark);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .section-title::before {
+      content: "";
+      display: inline-block;
+      width: 10px;
+      height: 32px;
+      background: var(--green-primary);
+      border-radius: 6px;
+    }
+
+    .program-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .point-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .program-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 22px;
+      background: var(--item-bg);
+      border: 2px solid transparent;
+      border-radius: var(--radius-md);
+      transition: all 0.16s ease;
+      user-select: none;
+    }
+
+    .program-item.active {
+      background: var(--item-hover);
+      border-color: var(--green-primary);
+    }
+
+    .item-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .check-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 2px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .program-item.active .check-badge {
+      background: var(--green-primary);
+      border-color: var(--green-dark);
+      color: #ffffff;
+    }
+
+    .item-label {
+      font-size: 25px;
+      font-weight: 600;
+      line-height: 1.25;
+      color: var(--text-main);
+    }
+
+    .count-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #ffffff;
+      padding: 6px 10px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border-soft);
+      flex-shrink: 0;
+    }
+
+    .qty-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: none;
+      background: var(--green-light);
+      color: var(--green-dark);
+      font-family: inherit;
+      font-size: 26px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qty-btn:hover {
+      background: var(--green-primary);
+      color: #ffffff;
+    }
+
+    .qty-val {
+      min-width: 58px;
+      text-align: center;
+      font-size: 23px;
+      font-weight: 700;
+      color: var(--green-dark);
+    }
+
+    .stats-section {
+      padding-top: 22px;
+      border-top: 3px solid var(--border-soft);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 14px;
+      background: var(--border-soft);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--green-primary);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .stats-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 26px;
+      gap: 16px;
+    }
+
+    .percent-text {
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .summary-text {
+      font-weight: 600;
+      color: var(--green-dark);
+    }
+
+    .credit-footer {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 24px;
+      padding-top: 18px;
+      border-top: 2px dashed var(--border-soft);
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--green-dark);
+    }
+
+    .controls {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-radius: 12px;
+      border: 1px solid var(--border-soft);
+      background: #fff;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      background: var(--green-light);
+      border-color: var(--green-primary);
+    }
+
+    .btn-primary {
+      background: var(--green-primary);
+      color: #fff;
+      border-color: var(--green-primary);
+    }
+
+    .btn-primary:hover {
+      background: var(--green-dark);
+    }
+
+    .name-input {
+      font-family: inherit;
+      font-size: 14px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-soft);
+      background: #fff;
+      min-width: 220px;
+    }
+
+    .exporting .qty-btn,
+    .exporting .avatar-hint {
+      visibility: hidden;
+    }
+  </style>
+</head>
+<body>
+  <div class="preview-shell">
+    <div class="canvas-scale-wrap" id="scale-wrap">
+      <div class="scout-card" id="capture-card">
+        <header class="card-header">
+          <div class="profile-block">
+            <div class="avatar-wrap" id="avatar-trigger" title="ছবি পরিবর্তন করতে ক্লিক করুন">
+              <img id="avatar-img" class="avatar" src="https://via.placeholder.com/160x160/147a55/ffffff?text=PHOTO" alt="Profile Photo" />
+              <span class="avatar-hint">+</span>
+            </div>
+            <input type="file" id="avatar-input" accept="image/*" hidden />
+            <div class="title-group">
+              <div class="subtitle">বাংলাদেশ স্কাউটস অভিজ্ঞতা ট্র্যাকার · ১৪৪০×১৮৮০</div>
+              <h1 class="main-title" id="card-title">আমার করা স্কাউটস প্রোগ্রাম</h1>
+            </div>
+          </div>
+          <div class="counter">
+            <span class="selected-num" id="total-events-count">০</span>
+            <span class="total-num">টি প্রোগ্রাম</span>
+          </div>
+        </header>
+
+        <main class="main-content">
+          <div>
+            <div class="section-title">অংশগ্রহণকৃত প্রোগ্রাম ও ক্যাম্প (সংখ্যা উল্লেখসহ)</div>
+            <div class="program-list" id="main-programs">
+              <div class="program-item" data-id="p1">
+                <div class="item-left"><span class="check-badge">✓</span><span class="item-label">উপজেলা/জেলা কাব ক্যাম্পুরী</span></div>
+                <div class="count-box">
+                  <button type="button" class="qty-btn minus">−</button>
+                  <span class="qty-val">০টি</span>
+                  <button type="button" class="qty-btn plus">+</button>
+                </div>
+              </div>
+              <div class="program-item" data-id="p2">
+                <div class="item-left"><span class="check-badge">✓</span><span class="item-label">আঞ্চলিক কাব ক্যাম্পুরী</span></div>
+                <div class="count-box">
+                  <button type="button" class="qty-btn minus">−</button>
+                  <span class="qty-val">০টি</span>
+                  <button type="button" class="qty-btn plus">+</button>
+                </div>
+              </div>
+              <div class="program-item" data-id="p3">
+                <div class="item-left"><span class="check-badge">✓</span><span class="item-label">উপজেলা/জেলা স্কাউট সমাবেশ</span></div>
+                <div class="count-box">
+                  <button type="button" class="qty-btn minus">−</button>
+                  <span class="qty-val">০টি</span>
+                  <button type="button" class="qty-btn plus">+</button>
+                </div>
+              </div>
+              <div class="program-item" data-id="p4">
+                <div class="item-left"><span class="check-badge">✓</span><span class="item-label">আঞ্চলিক/জাতীয় জাম্বুরী</span></div>
+                <div class="count-box">
+                  <button type="button" class="qty-btn minus">−</button>
+                  <span class="qty-val">০টি</span>
+                  <button type="button" class="qty-btn plus">+</button>
+                </div>
+              </div>
+              <div class="program-item" data-id="p5">
+                <div class="item-left"><span class="check-badge">✓</span><span class="item-label">রোভার মুট</span></div>
+                <div class="count-box">
+                  <button type="button" class="qty-btn minus">−</button>
+                  <span class="qty-val">০টি</span>
+                  <button type="button" class="qty-btn plus">+</button>
+                </div>
+              </div>
+              <div class="program-item" data-id="p6">
+                <div class="item-left"><span class="check-badge">✓</span><span class="item-label">ন্যাশনাল ক্যাম্প</span></div>
+                <div class="count-box">
+                  <button type="button" class="qty-btn minus">−</button>
+                  <span class="qty-val">০টি</span>
+                  <button type="button" class="qty-btn plus">+</button>
+                </div>
+              </div>
+              <div class="program-item" data-id="p7">
+                <div class="item-left"><span class="check-badge">✓</span><span class="item-label">কাব কার্নিভাল</span></div>
+                <div class="count-box">
+                  <button type="button" class="qty-btn minus">−</button>
+                  <span class="qty-val">০টি</span>
+                  <button type="button" class="qty-btn plus">+</button>
+                </div>
+              </div>
+              <div class="program-item" data-id="p8">
+                <div class="item-left"><span class="check-badge">✓</span><span class="item-label">জোটা-জোটি (JOTA-JOTI)</span></div>
+                <div class="count-box">
+                  <button type="button" class="qty-btn minus">−</button>
+                  <span class="qty-val">০টি</span>
+                  <button type="button" class="qty-btn plus">+</button>
+                </div>
+              </div>
+              <div class="program-item" data-id="p9">
+                <div class="item-left"><span class="check-badge">✓</span><span class="item-label">কমিউনিটি ডেভেলপমেন্ট ক্যাম্প</span></div>
+                <div class="count-box">
+                  <button type="button" class="qty-btn minus">−</button>
+                  <span class="qty-val">০টি</span>
+                  <button type="button" class="qty-btn plus">+</button>
+                </div>
+              </div>
+              <div class="program-item" data-id="p10">
+                <div class="item-left"><span class="check-badge">✓</span><span class="item-label">ইউনিট লিডার বেসিক কোর্স (স্বেচ্ছাসেবক)</span></div>
+                <div class="count-box">
+                  <button type="button" class="qty-btn minus">−</button>
+                  <span class="qty-val">০টি</span>
+                  <button type="button" class="qty-btn plus">+</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="section-title">আমার বেসিক কোর্স</div>
+            <div class="point-list" id="basic-courses">
+              <div class="program-item" data-id="c1">
+                <div class="item-left"><span class="check-badge">১</span><span class="item-label">১. কাব ইউনিট লিডার বেসিক কোর্স</span></div>
+                <div class="count-box">
+                  <button type="button" class="qty-btn minus">−</button>
+                  <span class="qty-val">০টি</span>
+                  <button type="button" class="qty-btn plus">+</button>
+                </div>
+              </div>
+              <div class="program-item" data-id="c2">
+                <div class="item-left"><span class="check-badge">২</span><span class="item-label">২. স্কাউট ইউনিট লিডার বেসিক কোর্স</span></div>
+                <div class="count-box">
+                  <button type="button" class="qty-btn minus">−</button>
+                  <span class="qty-val">০টি</span>
+                  <button type="button" class="qty-btn plus">+</button>
+                </div>
+              </div>
+              <div class="program-item" data-id="c3">
+                <div class="item-left"><span class="check-badge">৩</span><span class="item-label">৩. রোভার ইউনিট লিডার বেসিক কোর্স</span></div>
+                <div class="count-box">
+                  <button type="button" class="qty-btn minus">−</button>
+                  <span class="qty-val">০টি</span>
+                  <button type="button" class="qty-btn plus">+</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
+
+        <footer class="stats-section">
+          <div class="progress-track">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+          <div class="stats-row">
+            <span class="percent-text" id="percent-text">০% ক্যাটাগরি সম্পন্ন হয়েছে</span>
+            <span class="summary-text" id="summary-text">১৩টির মধ্যে ০টি ক্যাটাগরি · মোট ০টি প্রোগ্রাম</span>
+          </div>
+          <div class="credit-footer">
+            ক্রেডিট বাই সাব্বির ইসলাম সাজু
+          </div>
+        </footer>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <input type="text" id="name-input" class="name-input" placeholder="শিরোনাম পরিবর্তন করুন..." value="আমার করা স্কাউটস প্রোগ্রাম" />
+    <button class="btn" id="reset-btn">রিসেট করুন</button>
+    <button class="btn" id="share-btn">শেয়ার করুন</button>
+    <button class="btn btn-primary" id="download-btn">ইমেজ ডাউনলোড (1440×1880)</button>
+  </div>
+
+  <script>
+    const bnDigits = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
+    const toBn = (n) => String(n).replace(/\d/g, d => bnDigits[d]);
+
+    const CARD_W = 1440;
+    const CARD_H = 1880;
+    const scaleWrap = document.getElementById('scale-wrap');
+    const captureCard = document.getElementById('capture-card');
+
+    function fitCardToScreen() {
+      const scale = scaleWrap.clientWidth / CARD_W;
+      captureCard.style.transform = `scale(${scale})`;
+    }
+    window.addEventListener('resize', fitCardToScreen);
+    fitCardToScreen();
+
+    const items = document.querySelectorAll('.program-item');
+    const totalCategories = items.length;
+    const counts = JSON.parse(localStorage.getItem('scout_program_counts_v1') || '{}');
+
+    function updateUI() {
+      let activeCategories = 0;
+      let totalEvents = 0;
+
+      items.forEach(item => {
+        const id = item.dataset.id;
+        const val = Math.max(0, Number(counts[id] || 0));
+        counts[id] = val;
+        item.querySelector('.qty-val').textContent = `${toBn(val)}টি`;
+        item.classList.toggle('active', val > 0);
+        if (val > 0) activeCategories += 1;
+        totalEvents += val;
+      });
+
+      const pct = Math.round((activeCategories / totalCategories) * 100);
+      document.getElementById('total-events-count').textContent = toBn(totalEvents);
+      document.getElementById('progress-fill').style.width = `${pct}%`;
+      document.getElementById('percent-text').textContent = `${toBn(pct)}% ক্যাটাগরি সম্পন্ন হয়েছে`;
+      document.getElementById('summary-text').textContent =
+        `${toBn(totalCategories)}টির মধ্যে ${toBn(activeCategories)}টি ক্যাটাগরি · মোট ${toBn(totalEvents)}টি প্রোগ্রাম`;
+      localStorage.setItem('scout_program_counts_v1', JSON.stringify(counts));
+    }
+
+    items.forEach(item => {
+      const id = item.dataset.id;
+      const plusBtn = item.querySelector('.plus');
+      const minusBtn = item.querySelector('.minus');
+
+      plusBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        counts[id] = (counts[id] || 0) + 1;
+        updateUI();
+      });
+
+      minusBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        counts[id] = Math.max(0, (counts[id] || 0) - 1);
+        updateUI();
+      });
+
+      item.addEventListener('click', () => {
+        counts[id] = (counts[id] || 0) === 0 ? 1 : 0;
+        updateUI();
+      });
+    });
+
+    document.getElementById('name-input').addEventListener('input', (e) => {
+      document.getElementById('card-title').textContent = e.target.value.trim() || 'আমার করা স্কাউটস প্রোগ্রাম';
+    });
+
+    document.getElementById('avatar-trigger').addEventListener('click', () => {
+      document.getElementById('avatar-input').click();
+    });
+
+    document.getElementById('avatar-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new 
