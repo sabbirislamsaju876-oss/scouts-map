@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>আমার করা স্কাউটস প্রোগ্রাম — ম্যাপ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <style>
+    :root {
+      --bg-page: #ece9e1;
+      --bg-card: #f7f4ed;
+      --green-primary: #147a55;
+      --green-dark: #0d5c3f;
+      --green-light: #e2f1eb;
+      --node-bg: #efeade;
+      --node-active: #147a55;
+      --line-color: #b7c9c0;
+      --text-main: #1b2420;
+      --text-muted: #5c6660;
+      --border-soft: #dcd6c8;
+      --radius-lg: 36px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Hind Siliguri", system-ui, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 12px 36px;
+      gap: 16px;
+    }
+
+    .preview-shell {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .canvas-scale-wrap {
+      width: 100%;
+      aspect-ratio: 1440 / 1880;
+      position: relative;
+      overflow: hidden;
+      border-radius: var(--radius-lg);
+      box-shadow: 0 22px 55px rgba(20, 35, 28, 0.12);
+    }
+
+    .scout-map-card {
+      width: 1440px;
+      height: 1880px;
+      background: var(--bg-card);
+      padding: 52px 50px 44px;
+      border: 2px solid rgba(20, 122, 85, 0.12);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transform-origin: top left;
+      position: relative;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding-bottom: 28px;
+      border-bottom: 3px solid var(--border-soft);
+      z-index: 2;
+    }
+
+    .profile-block {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+    }
+
+    .avatar-wrap {
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .avatar {
+      width: 124px;
+      height: 124px;
+      border-radius: 28px;
+      object-fit: cover;
+      border: 5px solid var(--green-primary);
+      background: var(--green-light);
+      display: block;
+    }
+
+    .avatar-hint {
+      position: absolute;
+      bottom: -6px;
+      right: -6px;
+      width: 38px;
+      height: 38px;
+      background: var(--green-primary);
+      color: #fff;
+      border-radius: 50%;
+      font-size: 24px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 4px solid var(--bg-card);
+    }
+
+    .subtitle {
+      font-size: 23px;
+      color: var(--green-primary);
+      font-weight: 700;
+    }
+
+    .main-title {
+      font-size: 52px;
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--text-main);
+    }
+
+    .counter {
+      background: var(--green-light);
+      color: var(--green-primary);
+      padding: 16px 28px;
+      border-radius: 24px;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .counter .num { font-size: 52px; line-height: 1; }
+    .counter .lbl { font-size: 26px; color: var(--green-dark); }
+
+    .map-canvas {
+      position: relative;
+      flex: 1;
+      margin: 22px 0;
+      border-radius: 30px;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(20, 122, 85, 0.06) 0%, transparent 65%),
+        repeating-linear-gradient(0deg, transparent, transparent 79px, rgba(20, 122, 85, 0.04) 80px),
+        repeating-linear-gradient(90deg, transparent, transparent 79px, rgba(20, 122, 85, 0.04) 80px);
+      border: 2px solid var(--border-soft);
+      overflow: hidden;
+    }
+
+    .connectors {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .center-hub {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 280px;
+      height: 280px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, var(--green-primary), var(--green-dark));
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      box-shadow: 0 18px 40px rgba(13, 92, 63, 0.28);
+      border: 8px solid #e7f4ee;
+      z-index: 3;
+    }
+
+    .center-hub .hub-tag {
+      font-size: 20px;
+      opacity: 0.9;
+      font-weight: 600;
+    }
+
+    .center-hub .hub-title {
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 1.2;
+      margin: 6px 0;
+    }
+
+    .center-hub .hub-count {
+      font-size: 24px;
+      background: rgba(255, 255, 255, 0.18);
+      padding: 4px 16px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .node {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 350px;
+      background: var(--node-bg);
+      border: 3px solid var(--border-soft);
+      border-radius: 24px;
+      padding: 16px 18px;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 10px 24px rgba(20, 35, 28, 0.06);
+      user-select: none;
+    }
+
+    .node.active {
+      background: #ffffff;
+      border-color: var(--green-primary);
+      box-shadow: 0 12px 28px rgba(20, 122, 85, 0.18);
+    }
+
+    .node-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .node-title {
+      font-size: 23px;
+      font-weight: 700;
+      line-height: 1.22;
+      color: var(--text-main);
+    }
+
+    .node-badge {
+      background: var(--green-light);
+      color: var(--green-dark);
+      font-size: 20px;
+      font-weight: 700;
+      padding: 2px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .node.active .node-badge {
+      background: var(--green-primary);
+      color: #ffffff;
+    }
+
+    .node-controls {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .qty-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-soft);
+      background: #ffffff;
+      color: var(--green-dark);
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .qty-btn:hover {
+      background: var(--green-primary);
+      color: #ffffff;
+      border-color: var(--green-primary);
+    }
+
+    .course-strip {
+      position: absolute;
+      left: 36px;
+      right: 36px;
+      bottom: 28px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 2.5px solid var(--green-primary);
+      border-radius: 24px;
+      padding: 16px 22px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .course-strip-title {
+      font-size: 23px;
+      font-weight: 700;
+      color: var(--green-dark);
+      width: 100%;
+    }
+
+    .course-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 8px 14px;
+      font-size: 20px;
+      font-weight: 600;
+    }
+
+    .course-pill.active {
+      border-color: var(--green-primary);
+      background: var(--green-light);
+    }
+
+    .footer-bar {
+      padding-top: 18px;
+      border-top: 3px solid var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      z-index: 2;
+    }
+
+    .footer-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 25px;
+      font-weight: 700;
+    }
+
+    .credit {
+      text-align: center;
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--green-dark);
+      padding-top: 12px;
+      border-top: 2px dashed var(--border-soft);
+    }
+
+    .controls {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-radius: 12px;
+      border: 1px solid var(--border-soft);
+      background: #fff;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--green-primary);
+      color: #fff;
+      border-color: var(--green-primary);
+    }
+
+    .name-input {
+      font-family: inherit;
+      font-size: 14px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-soft);
+      background: #fff;
+      min-width: 220px;
+    }
+
+    .exporting .qty-btn,
+    .exporting .avatar-hint {
+      visibility: hidden;
+    }
+  </style>
+</head>
+<body>
+  <div class="preview-shell">
+    <div class="canvas-scale-wrap" id="scale-wrap">
+      <div class="scout-map-card" id="capture-card">
+        <header class="card-header">
+          <div class="profile-block">
+            <div class="avatar-wrap" id="avatar-trigger" title="ছবি পরিবর্তন করতে ক্লিক করুন">
+              <img id="avatar-img" class="avatar" src="https://via.placeholder.com/160x160/147a55/ffffff?text=PHOTO" alt="Profile Photo" />
+              <span class="avatar-hint">+</span>
+            </div>
+            <input type="file" id="avatar-input" accept="image/*" hidden />
+            <div>
+              <div class="subtitle">প্রোগ্রাম মাইন্ড ম্যাপ · ১৪৪০×১৮৮০</div>
+              <h1 class="main-title" id="card-title">আমার করা স্কাউটস প্রোগ্রাম</h1>
+            </div>
+          </div>
+          <div class="counter">
+            <span class="num" id="total-events">০</span>
+            <span class="lbl">টি প্রোগ্রাম</span>
+          </div>
+        </header>
+
+        <div class="map-canvas" id="map-canvas">
+          <svg class="connectors" id="connectors" viewBox="0 0 1340 1440"></svg>
+
+          <div class="center-hub">
+            <span class="hub-tag">স্কাউটস ম্যাপ</span>
+            <span class="hub-title">আমার প্রোগ্রাম</span>
+            <span class="hub-count" id="hub-count">০টি সম্পন্ন</span>
+          </div>
+
+          <div class="course-strip">
+            <div class="course-strip-title">আমার বেসিক কোর্স (পয়েন্ট আকারে)</div>
+            <div class="course-pill" data-id="c1">
+              <span>১. কাব ইউনিট লিডার বেসিক কোর্স</span>
+              <strong class="pill-val">০টি</strong>
+              <button type="button" class="qty-btn minus">−</button>
+              <button type="button" class="qty-btn plus">+</button>
+            </div>
+            <div class="course-pill" data-id="c2">
+              <span>২. স্কাউট ইউনিট লিডার বেসিক কোর্স</span>
+              <strong class="pill-val">০টি</strong>
+              <button type="button" class="qty-btn minus">−</button>
+              <button type="button" class="qty-btn plus">+</button>
+            </div>
+            <div class="course-pill" data-id="c3">
+              <span>৩. রোভার ইউনিট লিডার বেসিক কোর্স</span>
+              <strong class="pill-val">০টি</strong>
+              <button type="button" class="qty-btn minus">−</button>
+              <button type="button" class="qty-btn plus">+</button>
+            </div>
+          </div>
+        </div>
+
+        <footer class="footer-bar">
+          <div class="footer-meta">
+            <span id="active-nodes-text">০/১০ প্রোগ্রাম নোড সক্রিয়</span>
+            <span id="total-sum-text">মোট অংশগ্রহণ: ০টি</span>
+          </div>
+          <div class="credit">ক্রেডিট বাই সাব্বির ইসলাম সাজু</div>
+        </footer>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <input type="text" id="name-input" class="name-input" value="আমার করা স্কাউটস প্রোগ্রাম" placeholder="শিরোনাম লিখুন..." />
+    <button class="btn" id="reset-btn">রিসেট</button>
+    <button class="btn" id="share-btn">শেয়ার</button>
+    <button class="btn btn-primary" id="download-btn">ইমেজ ডাউনলোড (1440×1880)</button>
+  </div>
+
+  <script>
+    const bnDigits = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
+    const toBn = (n) => String(n).replace(/\d/g, d => bnDigits[d]);
+
+    const CARD_W = 1440;
+    const scaleWrap = document.getElementById('scale-wrap');
+    const captureCard = document.getElementById('capture-card');
+    function fitCard() {
+      captureCard.style.transform = `scale(${scaleWrap.clientWidth / CARD_W})`;
+    }
+    window.addEventListener('resize', fitCard);
+    fitCard();
+
+    const mapNodes = [
+      { id: 'p1', title: 'উপজেলা/জেলা কাব ক্যাম্পুরী', x: 225, y: 150 },
+      { id: 'p2', title: 'আঞ্চলিক কাব ক্যাম্পুরী', x: 670, y: 120 },
+      { id: 'p3', title: 'উপজেলা/জেলা স্কাউট সমাবেশ', x: 1115, y: 150 },
+      { id: 'p4', title: 'আঞ্চলিক/জাতীয় জাম্বুরী', x: 195, y: 420 },
+      { id: 'p5', title: 'রোভার মুট', x: 1145, y: 420 },
+      { id: 'p6', title: 'ন্যাশনাল ক্যাম্প', x: 195, y: 710 },
+      { id: 'p7', title: 'কাব কার্নিভাল', x: 1145, y: 710 },
+      { id: 'p8', title: 'জোটা-জোটি (JOTA-JOTI)', x: 235, y: 980 },
+      { id: 'p9', title: 'কমিউনিটি ডেভেলপমেন্ট ক্যাম্প', x: 670, y: 1030 },
+      { id: 'p10', title: 'ইউনিট লিডার বেসিক কোর্স (স্বেচ্ছাসেবক)', x: 1105, y: 980 }
+    ];
+
+    const mapCanvas = document.getElementById('map-canvas');
+    const svg = document.getElementById('connectors');
+    const counts = JSON.parse(localStorage.getItem('scout_map_counts_v1') || '{}');
+
+    const cx = 670;
+    const cy = 585;
+
+    mapNodes.forEach(n => {
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', cx);
+      line.setAttribute('y1', cy);
+      line.setAttribute('x2', n.x);
+      line.setAttribute('y2', n.y);
+      line.setAttribute('stroke', '#9fc2b3');
+      line.setAttribute('stroke-width', '5');
+      line.setAttribute('stroke-dasharray', '12 10');
+      line.dataset.id = n.id;
+      svg.appendChild(line);
+
+      const el = document.createElement('div');
+      el.className = 'node';
+      el.dataset.id = n.id;
+      el.style.left = `${n.x}px`;
+      el.style.top = `${n.y}px`;
+      el.innerHTML = `
+        <div class="node-top">
+          <div class="node-title">${n.title}</div>
+          <span class="node-badge">০টি</span>
+        </div>
+        <div class="node-controls">
+          <button type="button" class="qty-btn minus">−</button>
+          <button type="button" class="qty-btn plus">+</button>
+        </div>
+      `;
+      mapCanvas.appendChild(el);
+    });
+
+    function bindCountControls(selector, isPill) {
+      document.querySelectorAll(selector).forEach(el => {
+        const id = el.dataset.id;
+        el.querySelector('.plus').addEventListener('click', (e) => {
+          e.stopPropagation();
+          counts[id] = (counts[id] || 0) + 1;
+          render();
+        });
+        el.querySelector('.minus').addEventListener('click', (e) => {
+          e.stopPropagation();
+          counts[id] = Math.max(0, (counts[id] || 0) - 1);
+          render();
+        });
+        el.addEventListener('click', () => {
+          counts[id] = (counts[id] || 0) === 0 ? 1 : 0;
+          render();
+        });
+        if (isPill) el.classList.add('course-item');
+      });
+    }
+
+    bindCountControls('.node', false);
+    bindCountControls('.course-pill', true);
+
+    function render() {
+      let totalSum = 0;
+      let activeNodes = 0;
+
+      mapNodes.forEach(n => {
+        const val = Math.max(0, Number(counts[n.id] || 0));
+        counts[n.id] = val;
+        totalSum += val;
+        if (val > 0) activeNodes += 1;
+
+        const el = mapCanvas.querySelector(`.node[data-id="${n.id}"]`);
+        el.classList.toggle('active', val > 0);
+        el.querySelector('.node-badge').textContent = `${toBn(val)}টি`;
+
+        const line = svg.querySelector(`line[data-id="${n.id}"]`);
+        line.setAttribute('stroke', val > 0 ? '#147a55' : '#b7c9c0');
+        line.setAttribute('stroke-width', val > 0 ? '8' : '5');
+        line.setAttribute('stroke-dasharray', val > 0 ? 'none' : '12 10');
+      });
+
+      ['c1', 'c2', 'c3'].forEach(cid => {
+        const val = Math.max(0, Number(counts[cid] || 0));
+        counts[cid] = val;
+        totalSum += val;
+        const pill = document.querySelector(`.course-pill[data-id="${cid}"]`);
+        pill.classList.toggle('active', val > 0);
+        pill.querySelector('.pill-val').textContent = `${toBn(val)}টি`;
+      });
+
+      document.getElementById('total-events').textContent = toBn(totalSum);
+      document.getElementById('hub-count').textContent = `${toBn(totalSum)}টি সম্পন্ন`;
+      document.getElementById('active-nodes-text').textContent = `${toBn(activeNodes)}/${toBn(mapNodes.length)} প্রোগ্রাম নোড সক্রিয়`;
+      document.getElementById('total-sum-text').textContent = `মোট অংশগ্রহণ: ${toBn(totalSum)}টি`;
+      localStorage.setItem('scout_map_counts_v1', JSON.stringify(counts));
+    }
+
+    document.getElementById('name-input').addEventListener('input', (e) => {
+      document.getElementById('card-title').textContent = e.target.value.trim() || 'আমার করা স্কাউটস প্রোগ্রাম';
+    });
+
+    document.getElementById('avatar-trigger').addEventListener('click', () => document.getElementById('avatar-input').click());
+    document.getElementById('avatar-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => { document.getElementById('avatar-img').src = reader.result; };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('reset-btn').addEventListener('click', () => {
+      Object.keys(counts).forEach(k => counts[k] = 0);
+      render();
+    });
+
+    document.getElementById('download-btn').addEventListener('click', async () => {
+      const prev = captureCard.style.transform;
+      captureCard.style.transform = 'none';
+      captureCard.classList.add('exporting');
+      const canvas = await html2canvas(captureCard, { width: 1440, height: 1880, scale: 1, useCORS: true });
+      captureCard.classList.remove('exporting');
+      captureCard.style.transform = prev;
+      const a = document.createElement('a');
+      a.download = 'scout-program-map-1440x1880.png';
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+    });
+
+    document.getElementById('share-btn').addEventListener('click', async () => {
+      const lines = mapNodes
+        .filter(n => (counts[n.id] || 0) > 0)
+        .map(n => `• ${n.title}: ${toBn(counts[n.id])}টি`);
+      const text = lines.length
+        ? `আমার করা স্কাউটস প্রোগ্রাম ম্যাপ:\n${lines.join('\n')}\nক্রেডিট বাই সাব্বির ইসলাম সাজু`
+        : 'আমার করা স্কাউটস প্রোগ্রাম ম্যাপ — ক্রেডিট বাই সাব্বির ইসলাম সাজু';
+      if (navigator.share) await navigator.share({ title: 'আমার করা স্কাউটস প্রোগ্রাম', text });
+      else { await navigator.clipboard.writeText(text); alert('কপি হয়েছে!'); }
+    });
+
+    render();
+  </script>
+</body>
+</html>
