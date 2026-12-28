@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>আমার করা স্কাউট প্রোগ্রাম | ৬৪ জেলা</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <style>
+    :root {
+      --bg-page: #ece9e1;
+      --bg-card: #f7f4ed;
+      --green-primary: #147a55;
+      --green-dark: #0d5c3f;
+      --green-light: #e2f1eb;
+      --district-unvisited: #e5dfd1;
+      --district-hover: #cfe5db;
+      --text-main: #1b2420;
+      --text-muted: #6c726d;
+      --border-soft: #dcd6c8;
+      --radius-lg: 24px;
+      --radius-md: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Hind Siliguri", system-ui, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px 40px;
+      gap: 16px;
+    }
+    .map-card {
+      width: 100%;
+      max-width: 720px;
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 28px 28px 22px;
+      box-shadow: 0 18px 45px rgba(20, 35, 28, 0.08);
+      border: 1px solid rgba(20, 122, 85, 0.08);
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .profile-block { display: flex; align-items: center; gap: 14px; }
+    .avatar {
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      object-fit: cover;
+      border: 2.5px solid var(--green-primary);
+      background: var(--green-light);
+      cursor: pointer;
+    }
+    .title-group .subtitle { font-size: 13px; color: var(--text-muted); font-weight: 500; letter-spacing: 0.2px; }
+    .title-group .main-title { font-size: clamp(22px, 4vw, 30px); font-weight: 700; line-height: 1.2; color: var(--text-main); }
+    .counter { display: flex; align-items: baseline; gap: 4px; font-weight: 700; color: var(--green-primary); }
+    .counter .visited-num { font-size: clamp(32px, 5vw, 44px); line-height: 1; }
+    .counter .total-num { font-size: 18px; color: var(--text-muted); font-weight: 600; }
+    .map-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 4.6;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 8px 0 18px;
+    }
+    #bd-map { width: 100%; height: 100%; display: block; }
+    .district {
+      fill: var(--district-unvisited);
+      stroke: var(--bg-card);
+      stroke-width: 1px;
+      cursor: pointer;
+      transition: fill 0.18s ease, transform 0.18s ease;
+    }
+    .district:hover { fill: var(--district-hover); }
+    .district.visited { fill: var(--green-primary); }
+    .district.visited:hover { fill: var(--green-dark); }
+    .district-label {
+      font-size: 7.5px;
+      font-weight: 600;
+      fill: #ffffff;
+      text-anchor: middle;
+      pointer-events: none;
+      paint-order: stroke;
+      stroke: rgba(13, 92, 63, 0.55);
+      stroke-width: 1.5px;
+    }
+    .district-dot { fill: #d8f3e7; pointer-events: none; }
+    .tooltip {
+      position: absolute;
+      background: #1b2420;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 8px;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(-50%, -120%);
+      transition: opacity 0.15s ease;
+      white-space: nowrap;
+      z-index: 10;
+    }
+    .stats-section { padding-top: 8px; }
+    .progress-track { width: 100%; height: 6px; background: var(--border-soft); border-radius: 999px; overflow: hidden; margin-bottom: 10px; }
+    .progress-fill { height: 100%; width: 0%; background: var(--green-primary); border-radius: 999px; transition: width 0.3s ease; }
+    .stats-row { display: flex; justify-content: space-between; align-items: center; font-size: 14px; gap: 10px; flex-wrap: wrap; }
+    .stats-row .percent-text { font-weight: 700; color: var(--text-main); }
+    .stats-row .division-text { color: var(--text-muted); font-weight: 500; }
+    .brand-footer { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-soft); font-size: 13px; color: var(--text-muted); }
+    .brand-badge { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--green-primary); }
+    .brand-icon { width: 18px; height: 18px; border-radius: 4px; background: var(--green-primary); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
+    .controls { width: 100%; max-width: 720px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+    .btn { font-family: inherit; font-size: 14px; font-weight: 600; padding: 10px 18px; border-radius: 12px; border: 1px solid var(--border-soft); background: #fff; color: var(--text-main); cursor: pointer; transition: all 0.15s ease; }
+    .btn:hover { background: var(--green-light); border-color: var(--green-primary); }
+    .btn-primary { background: var(--green-primary); color: #fff; border-color: var(--green-primary); }
+    .btn-primary:hover { background: var(--green-dark); }
+    .name-input { font-family: inherit; font-size: 14px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border-soft); background: #fff; min-width: 180px; }
+    @media (max-width: 520px) {
+      .map-card { padding: 18px 14px 16px; }
+      .avatar { width: 52px; height: 52px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="map-card" id="capture-card">
+    <header class="card-header">
+      <div class="profile-block">
+        <img id="avatar-img" class="avatar" src="https://via.placeholder.com/120x120/147a55/ffffff?text=BD" alt="Profile" />
+        <input type="file" id="avatar-input" accept="image/*" hidden />
+        <div class="title-group">
+          <div class="subtitle">বাংলাদেশ ভ্রমণ ম্যাপ</div>
+          <h1 class="main-title" id="map-title">আমার করা স্কাউট প্রোগ্রাম</h1>
+        </div>
+      </div>
+      <div class="counter">
+        <span class="visited-num" id="visited-count">০</span>
+        <span class="total-num">/৬৪</span>
+      </div>
+    </header>
+    <div class="map-stage" id="map-stage">
+      <svg id="bd-map" viewBox="0 0 600 720" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="tooltip" id="tooltip"></div>
+    </div>
+    <footer class="stats-section">
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+      <div class="stats-row">
+        <span class="percent-text" id="percent-text">০% বাংলাদেশ ঘোরা হয়েছে</span>
+        <span class="division-text" id="division-text">০টি জেলা · ৮টির মধ্যে ০টি বিভাগ</span>
+      </div>
+      <div class="brand-footer">
+        <span class="brand-badge"><span class="brand-icon">🇧🇩</span> Unseen Bangladesh</span>
+        <span>unseenbangladesh.com</span>
+      </div>
+    </footer>
+  </div>
+  <div class="controls">
+    <input type="text" id="name-input" class="name-input" placeholder="আপনার নাম লিখুন..." value="আমার করা স্কাউট প্রোগ্রাম" />
+    <button class="btn" id="reset-btn">রিসেট করুন</button>
+    <button class="btn" id="share-btn">শেয়ার করুন</button>
+    <button class="btn btn-primary" id="download-btn">ইমেজ ডাউনলোড</button>
+  </div>
+  <script>
+    const bnDigits = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
+    const toBn = (n) => String(n).replace(/\d/g, d => bnDigits[d]);
+    const districtInfo = {
+      "Dhaka": ["ঢাকা", "Dhaka"], "Faridpur": ["ফরিদপুর", "Dhaka"], "Gazipur": ["গাজীপুর", "Dhaka"], "Gopalganj": ["গোপালগঞ্জ", "Dhaka"], "Kishoreganj": ["কিশোরগঞ্জ", "Dhaka"], "Madaripur": ["মাদারীপুর", "Dhaka"], "Manikganj": ["মানিকগঞ্জ", "Dhaka"], "Munshiganj": ["মুন্সীগঞ্জ", "Dhaka"], "Narayanganj": ["নারায়ণগঞ্জ", "Dhaka"], "Narsingdi": ["নরসিংদী", "Dhaka"], "Rajbari": ["রাজবাড়ী", "Dhaka"], "Shariatpur": ["শরীয়তপুর", "Dhaka"], "Tangail": ["টাঙ্গাইল", "Dhaka"],
+      "Bandarban": ["বান্দরবান", "Chattogram"], "Brahmanbaria": ["ব্রাহ্মণবাড়িয়া", "Chattogram"], "Chandpur": ["চাঁদপুর", "Chattogram"], "Chattogram": ["চট্টগ্রাম", "Chattogram"], "Chittagong": ["চট্টগ্রাম", "Chattogram"], "Cumilla": ["কুমিল্লা", "Chattogram"], "Comilla": ["কুমিল্লা", "Chattogram"], "Cox's Bazar": ["কক্সবাজার", "Chattogram"], "Feni": ["ফেনী", "Chattogram"], "Khagrachhari": ["খাগড়াছড়ি", "Chattogram"], "Lakshmipur": ["লক্ষ্মীপুর", "Chattogram"], "Noakhali": ["নোয়াখালী", "Chattogram"], "Rangamati": ["রাঙ্গামাটি", "Chattogram"],
+      "Bogra": ["বগুড়া", "Rajshahi"], "Bogura": ["বগুড়া", "Rajshahi"], "Joypurhat": ["জয়পুরহাট", "Rajshahi"], "Naogaon": ["নওগাঁ", "Rajshahi"], "Natore": ["নাটোর", "Rajshahi"], "Chapainawabganj": ["চাঁপাইনবাবগঞ্জ", "Rajshahi"], "Nawabganj": ["চাঁপাইনবাবগঞ্জ", "Rajshahi"], "Pabna": ["পাবনা", "Rajshahi"], "Rajshahi": ["রাজশাহী", "Rajshahi"], "Sirajganj": ["সিরাজগঞ্জ", "Rajshahi"],
+      "Bagerhat": ["বাগেরহাট", "Khulna"], "Chuadanga": ["চুয়াডাঙ্গা", "Khulna"], "Jashore": ["যশোর", "Khulna"], "Jessore": ["যশোর", "Khulna"], "Jhenaidah": ["ঝিনাইদহ", "Khulna"], "Khulna": ["খুলনা", "Khulna"], "Kushtia": ["কুষ্টিয়া", "Khulna"], "Magura": ["মাগুরা", "Khulna"], "Meherpur": ["মেহেরপুর", "Khulna"], "Narail": ["নড়াইল", "Khulna"], "Satkhira": ["সাতক্ষীরা", "Khulna"],
+      "Barguna": ["বরগুনা", "Barishal"], "Barishal": ["বরিশাল", "Barishal"], "Barisal": ["বরিশাল", "Barishal"], "Bhola": ["ভোলা", "Barishal"], "Jhalokati": ["ঝালকাঠি", "Barishal"], "Patuakhali": ["পটুয়াখালী", "Barishal"], "Pirojpur": ["পিরোজপুর", "Barishal"],
+      "Habiganj": ["হবিগঞ্জ", "Sylhet"], "Moulvibazar": ["মৌলভীবাজার", "Sylhet"], "Sunamganj": ["সুনামগঞ্জ", "Sylhet"], "Sylhet": ["সিলেট", "Sylhet"],
+      "Dinajpur": ["দিনাজপুর", "Rangpur"], "Gaibandha": ["গাইবান্ধা", "Rangpur"], "Kurigram": ["কুড়িগ্রাম", "Rangpur"], "Lalmonirhat": ["লালমনিরহাট", "Rangpur"], "Nilphamari": ["নীলফামারী", "Rangpur"], "Panchagarh": ["পঞ্চগড়", "Rangpur"], "Rangpur": ["রংপুর", "Rangpur"], "Thakurgaon": ["ঠাকুরগাঁও", "Rangpur"],
+      "Jamalpur": ["জামালপুর", "Mymensingh"], "Mymensingh": ["ময়মনসিংহ", "Mymensingh"], "Netrokona": ["নেত্রকোণা", "Mymensingh"], "Sherpur": ["শেরপুর", "Mymensingh"]
+    };
+    const visited = new Set(JSON.parse(localStorage.getItem('bd_visited_districts') || '[]'));
+    const svg = d3.select('#bd-map');
+    const tooltip = document.getElementById('tooltip');
+    function getPropsName(props) { return props.ADM2_EN || props.NAME_2 || props.district || props.name || 'Unknown'; }
+    function updateStats() {
+      const count = visited.size;
+      const pct = Math.round((count / 64) * 100);
+      const divisions = new Set();
+      visited.forEach(d => { if (districtInfo[d]) divisions.add(districtInfo[d][1]); });
+      document.getElementById('visited-count').textContent = toBn(count);
+      document.getElementById('progress-fill').style.width = pct + '%';
+      document.getElementById('percent-text').textContent = `${toBn(pct)}% বাংলাদেশ ঘোরা হয়েছে`;
+      document.getElementById('division-text').textContent = `${toBn(count)}টি জেলা · ৮টির মধ্যে ${toBn(divisions.size)}টি বিভাগ`;
+      localStorage.setItem('bd_visited_districts', JSON.stringify([...visited]));
+    }
+    const GEOJSON_URL = 'https://raw.githubusercontent.com/fahimreza-dev/bangladesh-geojson/master/bangladesh_geojson_adm2_64_districts_zillas.json';
+    d3.json(GEOJSON_URL).then(geo => {
+      const projection = d3.geoMercator().fitExtent([[18, 18], [582, 702]], geo);
+      const path = d3.geoPath().projection(projection);
+      const mapGroup = svg.append('g');
+      const labelGroup = svg.append('g');
+      function renderLabels() {
+        labelGroup.selectAll('*').remove();
+        geo.features.forEach(f => {
+          const eng = getPropsName(f.properties);
+          if (!visited.has(eng)) return;
+          const [cx, cy] = path.centroid(f);
+          const bnName = districtInfo[eng] ? districtInfo[eng][0] : eng;
+          labelGroup.append('circle').attr('class', 'district-dot').attr('cx', cx).attr('cy', cy + 5).attr('r', 1.8);
+          labelGroup.append('text').attr('class', 'district-label').attr('x', cx).attr('y', cy + 2).text(bnName);
+        });
+      }
+      mapGroup.selectAll('path')
+        .data(geo.features)
+        .enter()
+        .append('path')
+        .attr('d', path)
+        .attr('class', d => 'district' + (visited.has(getPropsName(d.properties)) ? ' visited' : ''))
+        .on('click', function (event, d) {
+          const eng = getPropsName(d.properties);
+          if (visited.has(eng)) { visited.delete(eng); d3.select(this).classed('visited', false); }
+          else { visited.add(eng); d3.select(this).classed('visited', true); }
+          renderLabels();
+          updateStats();
+        })
+        .on('mousemove', function (event, d) {
+          const eng = getPropsName(d.properties);
+          const bn = districtInfo[eng] ? districtInfo[eng][0] : eng;
+          const rect = document.getElementById('map-stage').getBoundingClientRect();
+          tooltip.textContent = bn + (visited.has(eng) ? ' ✓' : '');
+          tooltip.style.left = (event.clientX - rect.left) + 'px';
+          tooltip.style.top = (event.clientY - rect.top) + 'px';
+          tooltip.style.opacity = '1';
+        })
+        .on('mouseleave', () => { tooltip.style.opacity = '0'; });
+      renderLabels();
+      updateStats();
+    }).catch(() => {
+      svg.append('text').attr('x', 300).attr('y', 360).attr('text-anchor', 'middle')
+         .attr('fill', '#6c726d').text('GeoJSON ম্যাপ লোড করা যায়নি।');
+    });
+    document.getElementById('name-input').addEventListener('input', (e) => {
+      const val = e.target.value.trim() || 'আমার করা স্কাউট প্রোগ্রাম';
+      document.getElementById('map-title').textContent = val;
+    });
+    document.getElementById('avatar-img').addEventListener('click', () => { document.getElementById('avatar-input').click(); });
+    document.getElementById('avatar-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => document.getElementById('avatar-img').src = reader.result;
+      reader.readAsDataURL(file);
+    });
+    document.getElementById('reset-btn').addEventListener('click', () => {
+      visited.clear();
+      svg.selectAll('.district').classed('visited', false);
+      svg.selectAll('.district-label, .district-dot').remove();
+      updateStats();
+    });
+    document.getElementById('download-btn').addEventListener('click', async () => {
+      const card = document.getElementById('capture-card');
+      const canvas = await html2canvas(card, { scale: 2, backgroundColor: null, useCORS: true });
+      const link = document.createElement('a');
+      link.download = 'bangladesh-travel-map.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    });
+    document.getElementById('share-btn').addEventListener('click', async () => {
+      const text = `আমি বাংলাদেশের ৬৪টি জেলার মধ্যে ${toBn(visited.size)}টি জেলা ঘুরেছি!`;
+      if (navigator.share) { await navigator.share({ title: 'বাংলাদেশ ভ্রমণ ম্যাপ', text }); }
+      else { await navigator.clipboard.writeText(text); alert('শেয়ার টেক্সট কপি হয়েছে!'); }
+    });
+  </script>
+</body>
+</html>
