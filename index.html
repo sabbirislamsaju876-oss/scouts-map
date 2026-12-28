@@ -1,0 +1,75 @@
+<!DOCTYPE <html lang
+<!DOCTYPE
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>বাংলাদেশ স্কাউটস প্রোগ্রাম ম্যাপ</title>
+    <style>
+        :root {
+            --scout-green: #006837;
+            --scout-gold: #FFD100;
+            --bg-cream: #F6F4EE;
+            --text-dark: #1E292B;
+        }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: var(--bg-cream);
+            color: var(--text-dark);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background: #fff;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: var(--scout-green);
+            text-align: center;
+        }
+        .map-section {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .district-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            background: #f9f9f9;
+            border-radius: 6px;
+            border-left: 4px solid #ccc;
+        }
+        .district-item.visited {
+            border-left-color: var(--scout-green);
+            background: #E8F5E9;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>বাংলাদেশ স্কাউটস প্রোগ্রাম ম্যাপ</h1>
+        <p>আপনার অংশগ্রহণ করা জেলাগুলোতে টিক দিন:</p>
+        <div id="map" class="map-section"></div>
+    </div>
+    <script>
+        const districts = ["ঢাকা", "চট্টগ্রাম", "সিলেট", "রাজশাহী", "খুলনা", "বরিশাল", "রংপুর", "ময়মনসিংহ"]; // উদাহরণস্বরূপ কিছু জেলা
+        const container = document.getElementById('map');
+        districts.forEach(d => {
+            const div = document.createElement('div');
+            div.className = 'district-item';
+            div.innerHTML = `<span>${d}</span><button onclick="this.parentElement.classList.toggle('visited')">উপস্থিতি</button>`;
+            container.appendChild(div);
+        });
+    </script>
+</body>
+</html>
